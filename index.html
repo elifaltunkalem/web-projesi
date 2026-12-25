@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -53,6 +52,7 @@
       letter-spacing: 3px;
       background: linear-gradient(135deg, #fff 30%, var(--primary-glow) 70%, var(--accent-cyan) 100%);
       -webkit-background-clip: text;
+      background-clip: text;
       -webkit-text-fill-color: transparent;
       margin-bottom: 0.3rem;
     }
@@ -61,6 +61,26 @@
       color: var(--text-muted);
       font-size: 0.95rem;
       letter-spacing: 1px;
+    }
+
+    .admin-link {
+      display: inline-block;
+      margin-top: 0.9rem;
+      padding: 0.45rem 1rem;
+      border-radius: 999px;
+      border: 1px solid var(--card-border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.8rem;
+      font-weight: 600;
+      transition: all 0.2s ease;
+    }
+
+    .admin-link:hover {
+      color: var(--text-main);
+      border-color: var(--primary);
+      background: rgba(138, 92, 246, 0.15);
     }
 
     .container {
@@ -374,6 +394,50 @@
       transform: translateY(0);
       opacity: 1;
     }
+
+    /* Arama Kutusu */
+    .search-box {
+      width: 100%;
+      padding: 0.8rem 1.2rem;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-main);
+      font-size: 0.95rem;
+      outline: none;
+    }
+    .search-box:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 15px rgba(138, 92, 246, 0.3);
+    }
+
+    /* Sıralama Menüsü */
+    .sort-select {
+      width: 100%;
+      margin-bottom: 0.8rem;
+      padding: 0.6rem 0.9rem;
+      border-radius: 8px;
+      border: 1px solid var(--card-border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-main);
+      font-size: 0.85rem;
+    }
+    .sort-select option {
+      background: #1a1230;
+      color: #fff;
+    }
+
+    /* Favori Butonu */
+    .btn-fav {
+      background: rgba(251, 191, 36, 0.1);
+      color: var(--accent-gold);
+      border: 1px solid rgba(251, 191, 36, 0.3);
+    }
+    .btn-fav:hover {
+      background: rgba(251, 191, 36, 0.2);
+      transform: translateY(-2px);
+    }
+
   </style>
 </head>
 <body>
@@ -381,6 +445,7 @@
   <header>
     <h1 class="logo">SIDEQUEST</h1>
     <p class="tagline">Monoton günleri bir RPG macerasına çevir.</p>
+    <a class="admin-link" href="admin.html">⚙️ Yönetim Paneli</a>
   </header>
 
   <div class="container">
@@ -408,7 +473,11 @@
       <button class="filter-btn" onclick="setCategory('explore', this)">🧭 Keşif</button>
       <button class="filter-btn" onclick="setCategory('creative', this)">🎨 Yaratıcı</button>
       <button class="filter-btn" onclick="setCategory('mind', this)">🧘 Zihin & Beden</button>
+      <button class="filter-btn" onclick="setCategory('favorites', this)">⭐ Favoriler</button>
     </div>
+
+    <!-- Arama -->
+    <input type="text" id="searchBox" class="search-box" placeholder="🔍 Görev ara..." oninput="setSearch(this.value)">
 
     <!-- Aktif Görev Kartı -->
     <div class="quest-card" id="questCard">
@@ -421,6 +490,7 @@
         <button class="btn btn-reroll" onclick="rerollQuest()">
           🎲 Görevi Değiştir
         </button>
+        <button class="btn btn-fav" id="favBtn" onclick="toggleFavorite()">☆ Favori</button>
         <button class="btn btn-complete" onclick="completeQuest()">
           ✨ Görevi Tamamladım!
         </button>
@@ -433,6 +503,11 @@
         <h4>📜 Macera Kütüğü</h4>
         <span class="completed-count" id="completedCount">0 Görev Tamamlandı</span>
       </div>
+      <select id="sortSelect" class="sort-select" onchange="setSort(this.value)">
+        <option value="newest">Sırala: En yeni</option>
+        <option value="xp-desc">XP: Çoktan aza</option>
+        <option value="xp-asc">XP: Azdan çoğa</option>
+      </select>
       <ul class="log-list" id="logList">
         <li class="empty-state">Henüz tamamlanan bir yan görev yok. İlk görevini al ve rutini kır!</li>
       </ul>
@@ -441,66 +516,10 @@
 
   <div class="levelup-toast" id="levelToast">⚔️ SEVİYE ATLADIN! YENİ UNVAN KAZANILDI!</div>
 
+  <script src="data.js"></script>
   <script>
-    // Görev Veritabanı (Genişletilebilir mock veri)
-    const quests = [
-      {
-        id: 1,
-        title: "Bilinmeyen Sokak",
-        desc: "Bugün eve veya okula giderken her zaman kullandığın yolu bırak, hiç girmediğin bir sokaktan yürü.",
-        category: "explore",
-        categoryName: "Keşif",
-        xp: 40
-      },
-      {
-        id: 2,
-        title: "Görünmez Kahraman",
-        desc: "Bugün karşılaştığın bir hizmet çalışanına (kurye, güvenlik, temizlik görevlisi) göz teması kurarak içten bir teşekkür et.",
-        category: "social",
-        categoryName: "Sosyal",
-        xp: 35
-      },
-      {
-        id: 3,
-        title: "Analog 30 Dakika",
-        desc: "Telefonunu başka bir odaya bırak; 30 dakika boyunca sadece bir kitap oku, çizim yap ya da camdan dışarıyı izle.",
-        category: "mind",
-        categoryName: "Zihin & Beden",
-        xp: 50
-      },
-      {
-        id: 4,
-        title: "Mikro Fotoğrafçılık",
-        desc: "Çevrende normalde kimsenin fark etmediği, ilginç dokusu veya ışığı olan 1 adet detay fotoğrafı çek.",
-        category: "creative",
-        categoryName: "Yaratıcı",
-        xp: 30
-      },
-      {
-        id: 5,
-        title: "Eski Dost Sinyali",
-        desc: "En az 6 aydır konuşmadığın bir arkadaşına hiçbir çıkar gütmeden 'Aklıma geldin, nasılsın?' mesajı at.",
-        category: "social",
-        categoryName: "Sosyal",
-        xp: 45
-      },
-      {
-        id: 6,
-        title: "Kafe Dedektifi",
-        desc: "Daha önce hiç gitmediğin küçük bir esnaf çaycısına veya bağımsız bir kafeye oturup en sade içeceği sipariş et.",
-        category: "explore",
-        categoryName: "Keşif",
-        xp: 40
-      },
-      {
-        id: 7,
-        title: "Cümle Avcısı",
-        desc: "Rastgele açtığın bir kitabın 42. sayfasındaki ilk cümleyi bugünün mottosu olarak not defterine yaz.",
-        category: "creative",
-        categoryName: "Yaratıcı",
-        xp: 25
-      }
-    ];
+    // Görevler yönetim panelinden (localStorage) yüklenir; pasif görevler sitede gösterilmez
+    let quests = loadQuests().filter(q => q.status !== 'pasif');
 
     // Seviye ve Unvan Konfigürasyonu
     const titles = [
@@ -517,6 +536,13 @@
     let playerXP = 0;
     let playerLevel = 1;
     let completedQuests = [];
+
+    let searchTerm = '';
+
+    let sortMode = 'newest';
+
+    let favorites = JSON.parse(localStorage.getItem('sidequest_favs')) || [];
+
 
     // Web Audio API ile 8-Bit Retro Ses Sentezleyici (Harici dosya gerektirmez)
     function playBeep(freq, type = 'sine', duration = 0.15) {
@@ -578,17 +604,66 @@
       rerollQuest();
     }
 
+    function toggleFavorite() {
+      if (!currentQuest) return;
+      if (favorites.includes(currentQuest.id)) {
+        favorites = favorites.filter(id => id !== currentQuest.id);
+      } else {
+        favorites.push(currentQuest.id);
+      }
+      localStorage.setItem('sidequest_favs', JSON.stringify(favorites));
+      updateFavButton();
+    }
+
+    function updateFavButton() {
+      const btn = document.getElementById('favBtn');
+      const isFav = currentQuest && favorites.includes(currentQuest.id);
+      btn.innerText = isFav ? '★ Favoride' : '☆ Favori';
+    }
+
+    function getFilteredQuests() {
+      const term = searchTerm.trim().toLocaleLowerCase('tr-TR');
+      return quests.filter(q => {
+        let catOk;
+        if (currentCategory === 'all') catOk = true;
+        else if (currentCategory === 'favorites') catOk = favorites.includes(q.id);
+        else catOk = q.category === currentCategory;
+
+        const textOk = q.title.toLocaleLowerCase('tr-TR').includes(term) ||
+                       q.desc.toLocaleLowerCase('tr-TR').includes(term);
+        return catOk && textOk;
+      });
+    }
+
+    function setSearch(value) {
+      searchTerm = value;
+      currentQuest = null;
+      rerollQuest(false);
+    }
+
     function rerollQuest(animated = true) {
-      const filtered = currentCategory === 'all' 
-        ? quests 
-        : quests.filter(q => q.category === currentCategory);
+      const filtered = getFilteredQuests();
+
+      if (filtered.length === 0) {
+        currentQuest = null;
+        document.getElementById('questCategory').innerText = '—';
+        document.getElementById('questXP').innerText = '';
+        if (currentCategory === 'favorites' && searchTerm.trim() === '') {
+          document.getElementById('questTitle').innerText = 'Henüz favori yok';
+          document.getElementById('questDesc').innerText = 'Bir görevde ☆ Favori butonuna basarak buraya ekleyebilirsin.';
+        } else {
+          document.getElementById('questTitle').innerText = 'Görev bulunamadı';
+          document.getElementById('questDesc').innerText = 'Aramana uyan bir görev yok. Başka bir kelime dene.';
+        }
+        updateFavButton();
+        return;
+      }
 
       // Mevcut görevden farklı rastgele bir görev seç
       let available = filtered.filter(q => !currentQuest || q.id !== currentQuest.id);
       if (available.length === 0) available = filtered;
 
-      const randomQuest = available[Math.floor(Math.random() * available.length)];
-      currentQuest = randomQuest;
+      currentQuest = available[Math.floor(Math.random() * available.length)];
 
       const card = document.getElementById('questCard');
       if (animated) {
@@ -602,6 +677,7 @@
       document.getElementById('questXP').innerText = `+${currentQuest.xp} XP`;
       document.getElementById('questTitle').innerText = currentQuest.title;
       document.getElementById('questDesc').innerText = currentQuest.desc;
+      updateFavButton();
     }
 
     function completeQuest() {
@@ -651,6 +727,11 @@
       document.getElementById('completedCount').innerText = `${completedQuests.length} Görev Tamamlandı`;
     }
 
+    function setSort(mode) {
+      sortMode = mode;
+      renderLog();
+    }
+
     function renderLog() {
       const list = document.getElementById('logList');
       if (completedQuests.length === 0) {
@@ -658,13 +739,26 @@
         return;
       }
 
-      list.innerHTML = completedQuests.slice(0, 5).map(q => `
+      const sorted = [...completedQuests];
+      if (sortMode === 'xp-desc') sorted.sort((a, b) => b.xp - a.xp);
+      if (sortMode === 'xp-asc') sorted.sort((a, b) => a.xp - b.xp);
+
+      list.innerHTML = sorted.slice(0, 5).map(q => `
         <li class="log-item">
-          <span class="log-item-title">⚔️ ${q.title} <span style="color:var(--accent-gold); font-size:0.75rem;">(+${q.xp} XP)</span></span>
+          <span class="log-item-title">⚔️ ${escapeHtml(q.title)} <span style="color:var(--accent-gold); font-size:0.75rem;">(+${q.xp} XP)</span></span>
           <span class="log-item-time">${q.date}</span>
         </li>
       `).join('');
     }
+
+    // Yönetim panelinde değişiklik olursa siteyi canlı güncelle
+    window.addEventListener('storage', (e) => {
+      if (e.key === QUEST_KEY) {
+        quests = loadQuests().filter(q => q.status !== 'pasif');
+        currentQuest = null;
+        rerollQuest(false);
+      }
+    });
 
     // Uygulamayı Başlat
     init();

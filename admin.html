@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SideQuest — Yönetim Paneli</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #0a0714;
+      --card-bg: rgba(26, 18, 48, 0.7);
+      --card-border: rgba(138, 92, 246, 0.25);
+      --primary: #8a5cf6;
+      --primary-glow: #a855f7;
+      --accent-cyan: #00f5d4;
+      --accent-gold: #fbbf24;
+      --accent-pink: #f43f5e;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      background-image:
+        radial-gradient(circle at 20% 20%, rgba(138, 92, 246, 0.15) 0%, transparent 40%),
+        radial-gradient(circle at 80% 80%, rgba(0, 245, 212, 0.08) 0%, transparent 40%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+    }
+
+    /* ---------- Sol Dikey Menü ---------- */
+    .sidebar {
+      width: 250px;
+      min-height: 100vh;
+      position: sticky;
+      top: 0;
+      align-self: flex-start;
+      background: rgba(14, 9, 28, 0.9);
+      border-right: 1px solid var(--card-border);
+      padding: 1.75rem 1.1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .brand {
+      font-family: 'Cinzel', serif;
+      font-size: 1.5rem;
+      letter-spacing: 2px;
+      background: linear-gradient(135deg, #fff 30%, var(--primary-glow) 70%, var(--accent-cyan) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-align: center;
+    }
+
+    .brand small {
+      display: block;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 0.75rem;
+      letter-spacing: 1px;
+      -webkit-text-fill-color: var(--text-muted);
+      margin-top: 0.25rem;
+    }
+
+    .nav {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .nav-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      text-align: left;
+      padding: 0.8rem 1rem;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 0.92rem;
+      font-weight: 600;
+      transition: all 0.2s ease;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .nav-btn:hover {
+      background: rgba(138, 92, 246, 0.12);
+      color: var(--text-main);
+    }
+
+    .nav-btn.active {
+      background: rgba(138, 92, 246, 0.22);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .nav-count {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      padding: 0.1rem 0.6rem;
+      font-size: 0.75rem;
+    }
+
+    .back-btn {
+      margin-top: auto;
+      text-align: center;
+      text-decoration: none;
+      color: var(--accent-cyan);
+      border: 1px solid rgba(0, 245, 212, 0.35);
+      background: rgba(0, 245, 212, 0.08);
+      padding: 0.8rem 1rem;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      transition: all 0.2s ease;
+    }
+
+    .back-btn:hover {
+      background: rgba(0, 245, 212, 0.18);
+      transform: translateY(-2px);
+    }
+
+    /* ---------- Ana Alan ---------- */
+    .main {
+      flex: 1;
+      padding: 2rem 2.2rem;
+      min-width: 0;
+    }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .page-title {
+      font-size: 1.6rem;
+      margin-bottom: 0.3rem;
+    }
+
+    .page-sub {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .panel {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 1.4rem;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.6);
+    }
+
+    /* İstatistik Kartları */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .stat-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 1.2rem 1.3rem;
+      backdrop-filter: blur(12px);
+    }
+
+    .stat-label {
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      margin-bottom: 0.5rem;
+    }
+
+    .stat-value {
+      font-size: 2rem;
+      font-weight: 800;
+    }
+
+    .stat-value.cyan { color: var(--accent-cyan); }
+    .stat-value.gold { color: var(--accent-gold); }
+    .stat-value.purple { color: var(--primary-glow); }
+    .stat-value.pink { color: var(--accent-pink); }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    .panel h3 {
+      font-size: 1.05rem;
+      margin-bottom: 1rem;
+    }
+
+    /* Kategori Dağılımı */
+    .dist-row {
+      margin-bottom: 0.85rem;
+    }
+
+    .dist-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 0.3rem;
+    }
+
+    .dist-bar-bg {
+      background: rgba(255, 255, 255, 0.08);
+      height: 8px;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .dist-bar {
+      background: linear-gradient(90deg, var(--primary), var(--accent-cyan));
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.4s ease;
+    }
+
+    /* Son Eklenenler */
+    .recent-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .recent-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.8rem;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 10px;
+      padding: 0.6rem 0.9rem;
+      font-size: 0.88rem;
+    }
+
+    .recent-title { font-weight: 600; }
+    .recent-meta { color: var(--text-muted); font-size: 0.75rem; white-space: nowrap; }
+
+    .empty {
+      color: var(--text-muted);
+      font-style: italic;
+      text-align: center;
+      padding: 1.2rem;
+      font-size: 0.9rem;
+    }
+
+    /* ---------- Tablo ---------- */
+    .toolbar {
+      display: flex;
+      gap: 0.8rem;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+      align-items: center;
+    }
+
+    .toolbar .input { flex: 1; min-width: 200px; }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 0.75rem 0.8rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      vertical-align: top;
+    }
+
+    th {
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+    }
+
+    tr.highlight td {
+      background: rgba(0, 245, 212, 0.1);
+    }
+
+    .id-cell { color: var(--text-muted); font-weight: 700; }
+    .desc-cell { color: var(--text-muted); max-width: 280px; }
+
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      white-space: nowrap;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .badge.social { color: #f9a8d4; }
+    .badge.explore { color: var(--accent-cyan); }
+    .badge.creative { color: var(--accent-gold); }
+    .badge.mind { color: #a5b4fc; }
+    .badge.aktif { color: #4ade80; }
+    .badge.pasif { color: var(--text-muted); }
+
+    .actions-cell { white-space: nowrap; }
+
+    /* ---------- Form ---------- */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem 1.2rem;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 0.35rem; }
+    .field.full { grid-column: 1 / -1; }
+
+    label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    label .req { color: var(--accent-pink); }
+
+    .input, select.input, textarea.input {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      border-radius: 10px;
+      border: 1px solid var(--card-border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-main);
+      font-size: 0.92rem;
+      outline: none;
+    }
+
+    textarea.input { resize: vertical; min-height: 100px; }
+
+    select.input option { background: #1a1230; color: #fff; }
+
+    .input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 12px rgba(138, 92, 246, 0.3);
+    }
+
+    .input.invalid { border-color: var(--accent-pink); }
+
+    .error {
+      color: var(--accent-pink);
+      font-size: 0.75rem;
+      min-height: 1rem;
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 0.8rem;
+      margin-top: 1.2rem;
+      flex-wrap: wrap;
+    }
+
+    /* ---------- Butonlar ---------- */
+    .btn {
+      padding: 0.7rem 1.3rem;
+      border-radius: 10px;
+      border: none;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn:hover { transform: translateY(-2px); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-glow) 100%);
+      color: #fff;
+      box-shadow: 0 4px 15px rgba(138, 92, 246, 0.4);
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-main);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .btn-small { padding: 0.4rem 0.8rem; font-size: 0.78rem; }
+
+    .btn-edit {
+      background: rgba(0, 245, 212, 0.1);
+      color: var(--accent-cyan);
+      border: 1px solid rgba(0, 245, 212, 0.3);
+    }
+
+    .btn-delete {
+      background: rgba(244, 63, 94, 0.1);
+      color: var(--accent-pink);
+      border: 1px solid rgba(244, 63, 94, 0.35);
+    }
+
+    /* ---------- Bildirim ---------- */
+    .toast {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      background: linear-gradient(135deg, var(--primary), var(--primary-glow));
+      color: #fff;
+      padding: 0.8rem 1.4rem;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      box-shadow: 0 8px 25px rgba(138, 92, 246, 0.5);
+      transform: translateY(100px);
+      opacity: 0;
+      transition: all 0.35s ease;
+      z-index: 999;
+    }
+
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.warn { background: linear-gradient(135deg, #be123c, var(--accent-pink)); }
+
+    /* ---------- Mobil ---------- */
+    @media (max-width: 860px) {
+      body { flex-direction: column; }
+      .sidebar {
+        width: 100%;
+        min-height: auto;
+        position: static;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        padding: 1rem;
+      }
+      .nav { flex-direction: row; flex-wrap: wrap; }
+      .back-btn { margin-top: 0; }
+      .main { padding: 1.2rem 1rem; }
+      .two-col, .form-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Sol dikey navigasyon menüsü -->
+  <aside class="sidebar">
+    <div class="brand">SIDEQUEST<small>Yönetim Paneli</small></div>
+
+    <nav class="nav">
+      <button class="nav-btn active" data-view="dashboard" onclick="showView('dashboard')">📊 Dashboard</button>
+      <button class="nav-btn" data-view="list" onclick="showView('list')">📋 Görevler <span class="nav-count" id="navCount">0</span></button>
+      <button class="nav-btn" data-view="form" onclick="startNew()">➕ Yeni Görev</button>
+    </nav>
+
+    <a class="back-btn" href="index.html">← Ana Siteye Dön</a>
+  </aside>
+
+  <main class="main">
+
+    <!-- ===== DASHBOARD ===== -->
+    <section class="view active" id="view-dashboard">
+      <h1 class="page-title">Dashboard</h1>
+      <p class="page-sub">SideQuest görevlerinin genel durumu</p>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Toplam Görev</div>
+          <div class="stat-value purple" id="statTotal">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Yayındaki (Aktif)</div>
+          <div class="stat-value cyan" id="statActive">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Yayında Olmayan (Pasif)</div>
+          <div class="stat-value pink" id="statPassive">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Toplam XP</div>
+          <div class="stat-value gold" id="statXp">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Ortalama XP</div>
+          <div class="stat-value gold" id="statAvg">0</div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="panel">
+          <h3>📂 Kategori Dağılımı</h3>
+          <div id="distribution"></div>
+        </div>
+        <div class="panel">
+          <h3>🆕 Son Eklenen Kayıtlar</h3>
+          <ul class="recent-list" id="recentList"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== LİSTE (READ) ===== -->
+    <section class="view" id="view-list">
+      <h1 class="page-title">Görevler</h1>
+      <p class="page-sub">Tüm görev kayıtlarını görüntüle, ara, düzenle veya sil</p>
+
+      <div class="panel">
+        <div class="toolbar">
+          <input type="text" class="input" id="tableSearch" placeholder="🔍 Tabloda ara (ID, başlık, açıklama, kategori, durum)..." oninput="onSearch(this.value)">
+          <button class="btn btn-primary" onclick="startNew()">➕ Yeni Görev</button>
+          <button class="btn btn-ghost" onclick="resetData()">↺ Varsayılana Sıfırla</button>
+        </div>
+        <div class="muted" id="resultInfo" style="color: var(--text-muted); font-size: 0.82rem; margin-bottom: 0.8rem;"></div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Başlık</th>
+                <th>Açıklama</th>
+                <th>Kategori</th>
+                <th>XP</th>
+                <th>Durum</th>
+                <th>Eklenme</th>
+                <th>İşlemler</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== FORM (CREATE / UPDATE) ===== -->
+    <section class="view" id="view-form">
+      <h1 class="page-title" id="formTitle">Yeni Görev Ekle</h1>
+      <p class="page-sub" id="formSub">Yıldızlı (<span style="color: var(--accent-pink);">*</span>) alanlar zorunludur</p>
+
+      <div class="panel">
+        <form id="questForm" onsubmit="handleSubmit(event)" novalidate>
+          <div class="form-grid">
+            <div class="field full">
+              <label for="fTitle">Görev Başlığı <span class="req">*</span></label>
+              <input type="text" class="input" id="fTitle" maxlength="60" placeholder="Örn: Bilinmeyen Sokak">
+              <span class="error" id="eTitle"></span>
+            </div>
+
+            <div class="field full">
+              <label for="fDesc">Açıklama <span class="req">*</span></label>
+              <textarea class="input" id="fDesc" maxlength="300" placeholder="Görevin ne yapılacağını anlat (en az 10 karakter)"></textarea>
+              <span class="error" id="eDesc"></span>
+            </div>
+
+            <div class="field">
+              <label for="fCategory">Kategori <span class="req">*</span></label>
+              <select class="input" id="fCategory">
+                <option value="">Seçiniz...</option>
+                <option value="social">Sosyal</option>
+                <option value="explore">Keşif</option>
+                <option value="creative">Yaratıcı</option>
+                <option value="mind">Zihin &amp; Beden</option>
+              </select>
+              <span class="error" id="eCategory"></span>
+            </div>
+
+            <div class="field">
+              <label for="fXp">XP Değeri <span class="req">*</span></label>
+              <input type="number" class="input" id="fXp" min="5" max="500" placeholder="5 - 500 arası">
+              <span class="error" id="eXp"></span>
+            </div>
+
+            <div class="field">
+              <label for="fStatus">Durum <span class="req">*</span></label>
+              <select class="input" id="fStatus">
+                <option value="aktif">Aktif (sitede görünsün)</option>
+                <option value="pasif">Pasif (sitede gizli)</option>
+              </select>
+              <span class="error" id="eStatus"></span>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="submitBtn">💾 Kaydet</button>
+            <button type="button" class="btn btn-ghost" onclick="cancelForm()">İptal</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="data.js"></script>
+  <script>
+    // ---------- Durum ----------
+    let quests = loadQuests();
+    let editingId = null;      // null ise yeni kayıt, değilse düzenleme
+    let searchTerm = '';
+    let highlightId = null;
+    let toastTimer = null;
+
+    const CAT_ICONS = { social: '💬', explore: '🧭', creative: '🎨', mind: '🧘' };
+
+    // ---------- Yardımcılar ----------
+    function persist() {
+      saveQuests(quests);
+      quests = loadQuests();   // categoryName gibi türetilmiş alanları tazele
+    }
+
+    function formatDate(iso) {
+      if (!iso) return '-';
+      const d = new Date(iso);
+      if (isNaN(d)) return '-';
+      return d.toLocaleString('tr-TR', {
+        day: '2-digit', month: '2-digit', year: 'numeric',
+        hour: '2-digit', minute: '2-digit'
+      });
+    }
+
+    function showToast(message, warn = false) {
+      const t = document.getElementById('toast');
+      t.textContent = message;
+      t.classList.toggle('warn', warn);
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+    }
+
+    // ---------- Görünüm değiştirme ----------
+    function showView(name) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById('view-' + name).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.view === name);
+      });
+      if (name === 'dashboard') renderDashboard();
+      if (name === 'list') renderTable();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ---------- DASHBOARD ----------
+    function renderDashboard() {
+      const total = quests.length;
+      const active = quests.filter(q => q.status !== 'pasif').length;
+      const totalXp = quests.reduce((s, q) => s + Number(q.xp), 0);
+      const avg = total ? Math.round(totalXp / total) : 0;
+
+      document.getElementById('statTotal').textContent = total;
+      document.getElementById('statActive').textContent = active;
+      document.getElementById('statPassive').textContent = total - active;
+      document.getElementById('statXp').textContent = totalXp;
+      document.getElementById('statAvg').textContent = avg;
+      document.getElementById('navCount').textContent = total;
+
+      // Kategori dağılımı
+      const dist = document.getElementById('distribution');
+      dist.innerHTML = Object.keys(CATEGORIES).map(key => {
+        const count = quests.filter(q => q.category === key).length;
+        const pct = total ? Math.round((count / total) * 100) : 0;
+        return `
+          <div class="dist-row">
+            <div class="dist-label"><span>${CAT_ICONS[key]} ${escapeHtml(CATEGORIES[key])}</span><span>${count} görev (%${pct})</span></div>
+            <div class="dist-bar-bg"><div class="dist-bar" style="width:${pct}%"></div></div>
+          </div>`;
+      }).join('');
+
+      // Son eklenen kayıtlar (en yeni 5)
+      const recent = [...quests]
+        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt) || b.id - a.id)
+        .slice(0, 5);
+      const list = document.getElementById('recentList');
+      if (recent.length === 0) {
+        list.innerHTML = '<li class="empty">Henüz kayıt yok.</li>';
+      } else {
+        list.innerHTML = recent.map(q => `
+          <li class="recent-item">
+            <span><span class="recent-title">#${q.id} ${escapeHtml(q.title)}</span><br>
+              <span class="badge ${q.category}">${escapeHtml(q.categoryName)}</span></span>
+            <span class="recent-meta">+${q.xp} XP<br>${formatDate(q.createdAt)}</span>
+          </li>`).join('');
+      }
+    }
+
+    // ---------- LİSTE (READ + SEARCH) ----------
+    function onSearch(value) {
+      searchTerm = value;
+      renderTable();
+    }
+
+    function renderTable() {
+      const term = searchTerm.trim().toLocaleLowerCase('tr-TR');
+      const filtered = quests.filter(q => {
+        if (!term) return true;
+        const haystack = [q.id, q.title, q.desc, q.categoryName, q.status, q.xp]
+          .join(' ').toLocaleLowerCase('tr-TR');
+        return haystack.includes(term);
+      }).sort((a, b) => a.id - b.id);
+
+      document.getElementById('navCount').textContent = quests.length;
+      document.getElementById('resultInfo').textContent =
+        `${filtered.length} kayıt gösteriliyor (toplam ${quests.length})`;
+
+      const body = document.getElementById('tableBody');
+      if (filtered.length === 0) {
+        body.innerHTML = '<tr><td colspan="8" class="empty">Kayıt bulunamadı.</td></tr>';
+        return;
+      }
+
+      body.innerHTML = filtered.map(q => `
+        <tr class="${q.id === highlightId ? 'highlight' : ''}">
+          <td class="id-cell">#${q.id}</td>
+          <td><strong>${escapeHtml(q.title)}</strong></td>
+          <td class="desc-cell">${escapeHtml(q.desc)}</td>
+          <td><span class="badge ${q.category}">${escapeHtml(q.categoryName)}</span></td>
+          <td>+${q.xp}</td>
+          <td><span class="badge ${q.status === 'pasif' ? 'pasif' : 'aktif'}">${q.status === 'pasif' ? 'Pasif' : 'Aktif'}</span></td>
+          <td style="color: var(--text-muted); white-space: nowrap;">${formatDate(q.createdAt)}</td>
+          <td class="actions-cell">
+            <button class="btn btn-small btn-edit" onclick="startEdit(${q.id})">✏️ Düzenle</button>
+            <button class="btn btn-small btn-delete" onclick="deleteQuest(${q.id})">🗑️ Sil</button>
+          </td>
+        </tr>`).join('');
+    }
+
+    // ---------- FORM ----------
+    function clearErrors() {
+      ['Title', 'Desc', 'Category', 'Xp', 'Status'].forEach(n => {
+        document.getElementById('e' + n).textContent = '';
+        document.getElementById('f' + n).classList.remove('invalid');
+      });
+    }
+
+    function resetForm() {
+      document.getElementById('questForm').reset();
+      document.getElementById('fStatus').value = 'aktif';
+      editingId = null;
+      clearErrors();
+      document.getElementById('formTitle').textContent = 'Yeni Görev Ekle';
+      document.getElementById('submitBtn').textContent = '💾 Kaydet';
+    }
+
+    function startNew() {
+      resetForm();
+      showView('form');
+    }
+
+    // UPDATE: mevcut bilgileri forma aktar
+    function startEdit(id) {
+      const q = quests.find(x => x.id === id);
+      if (!q) return;
+      resetForm();
+      editingId = id;
+      document.getElementById('fTitle').value = q.title;
+      document.getElementById('fDesc').value = q.desc;
+      document.getElementById('fCategory').value = q.category;
+      document.getElementById('fXp').value = q.xp;
+      document.getElementById('fStatus').value = q.status === 'pasif' ? 'pasif' : 'aktif';
+      document.getElementById('formTitle').textContent = `Görevi Düzenle (ID: #${id})`;
+      document.getElementById('submitBtn').textContent = '💾 Değişiklikleri Kaydet';
+      showView('form');
+    }
+
+    function cancelForm() {
+      resetForm();
+      showView('list');
+    }
+
+    function setError(name, message) {
+      document.getElementById('e' + name).textContent = message;
+      document.getElementById('f' + name).classList.add('invalid');
+    }
+
+    // Zorunlu alan kontrolü
+    function validateForm() {
+      clearErrors();
+      let ok = true;
+
+      const title = document.getElementById('fTitle').value.trim();
+      const desc = document.getElementById('fDesc').value.trim();
+      const category = document.getElementById('fCategory').value;
+      const xpRaw = document.getElementById('fXp').value.trim();
+      const status = document.getElementById('fStatus').value;
+
+      if (!title) { setError('Title', 'Başlık zorunludur.'); ok = false; }
+      else if (title.length < 3) { setError('Title', 'Başlık en az 3 karakter olmalı.'); ok = false; }
+
+      if (!desc) { setError('Desc', 'Açıklama zorunludur.'); ok = false; }
+      else if (desc.length < 10) { setError('Desc', 'Açıklama en az 10 karakter olmalı.'); ok = false; }
+
+      if (!category) { setError('Category', 'Lütfen bir kategori seç.'); ok = false; }
+
+      const xp = Number(xpRaw);
+      if (!xpRaw) { setError('Xp', 'XP değeri zorunludur.'); ok = false; }
+      else if (!Number.isInteger(xp) || xp < 5 || xp > 500) {
+        setError('Xp', 'XP, 5 ile 500 arasında bir tam sayı olmalı.'); ok = false;
+      }
+
+      if (!status) { setError('Status', 'Durum seçilmelidir.'); ok = false; }
+
+      return ok ? { title, desc, category, xp, status } : null;
+    }
+
+    // CREATE + UPDATE
+    function handleSubmit(e) {
+      e.preventDefault();
+      const data = validateForm();
+      if (!data) {
+        showToast('Lütfen zorunlu alanları doğru doldur.', true);
+        return;
+      }
+
+      if (editingId !== null) {
+        quests = quests.map(q => q.id === editingId
+          ? { ...q, ...data, updatedAt: new Date().toISOString() }
+          : q);
+        highlightId = editingId;
+        persist();
+        showToast(`#${editingId} numaralı görev güncellendi.`);
+      } else {
+        const newQuest = {
+          id: getNextId(quests),
+          ...data,
+          createdAt: new Date().toISOString()
+        };
+        quests.push(newQuest);
+        highlightId = newQuest.id;
+        persist();
+        showToast(`Yeni görev eklendi (ID: #${newQuest.id}).`);
+      }
+
+      resetForm();
+      searchTerm = '';
+      document.getElementById('tableSearch').value = '';
+      showView('list');
+      setTimeout(() => { highlightId = null; renderTable(); }, 2500);
+    }
+
+    // DELETE (onay ile)
+    function deleteQuest(id) {
+      const q = quests.find(x => x.id === id);
+      if (!q) return;
+      const sure = confirm(`#${id} "${q.title}" görevini silmek istediğine emin misin?\nBu işlem geri alınamaz ve görev ana siteden de kalkar.`);
+      if (!sure) return;
+      quests = quests.filter(x => x.id !== id);
+      persist();
+      renderTable();
+      renderDashboard();
+      showToast(`#${id} numaralı görev silindi.`, true);
+    }
+
+    function resetData() {
+      const sure = confirm('Tüm kayıtlar silinip başlangıçtaki 7 örnek göreve dönülecek. Emin misin?');
+      if (!sure) return;
+      resetQuests();
+      quests = loadQuests();
+      renderTable();
+      renderDashboard();
+      showToast('Varsayılan görevler geri yüklendi.');
+    }
+
+    // Başlangıç
+    renderDashboard();
+    renderTable();
+  </script>
+</body>
+</html>
